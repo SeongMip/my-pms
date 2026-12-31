@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 
 import { BackLink, BackLinkFallback } from "@/components/back-link"
+import { GuideCard, isGuide } from "@/components/guide-card"
 import { ServiceProfile } from "@/components/service-profile"
 import { STATUS_META, StatusBadge, StatusIcon } from "@/components/status-badge"
 import { Badge } from "@/components/ui/badge"
@@ -46,6 +47,8 @@ export default async function ProjectPage({
   const today = todayLocal()
   const p = project
 
+  const guide = isGuide(p.notes) ? p.notes : ""
+  const memoNotes = guide ? "" : p.notes
   const live = p.links.filter(isLiveLink)
   const github = p.links.filter((l) => /github\.com/.test(l.url))
   const otherLinks = p.links.filter(
@@ -201,6 +204,8 @@ export default async function ProjectPage({
         </CardContent>
       </Card>
 
+      {guide && <GuideCard notes={guide} />}
+
       <Card>
         <CardHeader>
           <CardTitle>진행 현황</CardTitle>
@@ -275,7 +280,7 @@ export default async function ProjectPage({
         </Card>
       )}
 
-      {((p.overview && p.summary) || p.notes) && (
+      {((p.overview && p.summary) || memoNotes) && (
         <Card>
           <CardHeader>
             <CardTitle>진행 메모</CardTitle>
@@ -283,10 +288,10 @@ export default async function ProjectPage({
           </CardHeader>
           <CardContent className="flex flex-col gap-4 text-sm leading-relaxed">
             {p.overview && p.summary && <p>{p.summary}</p>}
-            {p.notes && (
+            {memoNotes && (
               <>
                 {p.overview && p.summary && <Separator />}
-                <p className="whitespace-pre-wrap">{p.notes}</p>
+                <p className="whitespace-pre-wrap">{memoNotes}</p>
               </>
             )}
           </CardContent>
