@@ -25,7 +25,10 @@ export const TOPICS: Topic[] = [
       "rehab-coach",
       "tongwon-rehab",
       "rehab-motion",
-      "motion-party-games",
+      "ilsimdongche",
+      "body-relay",
+      "cheonggi-baekgi",
+      "myeongnang-undonghoe",
     ],
   },
   {
