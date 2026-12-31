@@ -3,7 +3,7 @@
 import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { ChevronDownIcon, GlobeIcon, SearchIcon } from "lucide-react"
+import { ChevronDownIcon, GlobeIcon } from "lucide-react"
 
 import { ProgressMeter } from "@/components/progress-meter"
 import { STATUS_META, StatusBadge, StatusIcon } from "@/components/status-badge"
@@ -21,15 +21,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty"
-import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -48,6 +39,8 @@ import {
   STATUS_GROUPS,
   STATUS_LABEL,
   STATUSES,
+  STATUS_FILTER_ORDER,
+  sortByStatus,
   TRACKING_START,
   liveLink,
   matchesStatus,
@@ -80,13 +73,6 @@ export function Dashboard({
   others?: Project[]
 }) {
   const [status, setStatus] = React.useState<string>(ALL)
-  const [category, setCategory] = React.useState<string>(ALL)
-  const [query, setQuery] = React.useState("")
-
-  const categories = React.useMemo(
-    () => [ALL, ...Array.from(new Set(projects.map((p) => p.category))).sort()],
-    [projects]
-  )
 
   const counts = React.useMemo(() => {
     const c = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<
@@ -97,29 +83,15 @@ export function Dashboard({
     return c
   }, [projects])
 
-  const filtered = React.useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return projects.filter((p) => {
-      if (status !== ALL && !matchesStatus(status, p.status)) return false
-      if (category !== ALL && p.category !== category) return false
-      if (!q) return true
-      return [
-        p.name,
-        p.overview,
-        p.summary,
-        p.goal,
-        p.category,
-        ...p.customers,
-        ...p.features,
-        ...Object.values(p.architecture ?? {}),
-        ...p.techStack,
-        ...p.paths,
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(q)
-    })
-  }, [projects, status, category, query])
+  const filtered = React.useMemo(
+    () =>
+      sortByStatus(
+        projects.filter(
+          (p) => status === ALL || matchesStatus(status, p.status)
+        )
+      ),
+    [projects, status]
+  )
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
@@ -135,8 +107,8 @@ export function Dashboard({
         </div>
       </header>
 
-      {/* 주제 페이지는 포트폴리오용이라 상태 개수 카드를 빼고 프로젝트부터 보여 줍니다. */}
-      {!topicSlug && (
+      {/* 이 페이지에 보이는 프로젝트의 상태별 개수 (주제 페이지는 그 주제 프로젝트만 셉니다) */}
+      {
         <section className="grid grid-cols-2 gap-4 md:grid-cols-5">
           {STATUS_GROUPS.map((s) => (
             <button
@@ -178,7 +150,7 @@ export function Dashboard({
             </button>
           ))}
         </section>
-      )}
+      }
 
       <Tabs defaultValue="cards" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -188,7 +160,7 @@ export function Dashboard({
             <TabsTrigger value="table">표</TabsTrigger>
           </TabsList>
           <div className="flex flex-wrap items-center gap-2">
-            {!topicSlug && (
+            {
               <ToggleGroup
                 variant="outline"
                 size="sm"
@@ -197,45 +169,14 @@ export function Dashboard({
                 onValueChange={(v) => setStatus(v[0] ?? ALL)}
               >
                 <ToggleGroupItem value={ALL}>{ALL}</ToggleGroupItem>
-                {STATUSES.map((s) => (
+                {STATUS_FILTER_ORDER.filter((s) => counts[s] > 0).map((s) => (
                   <ToggleGroupItem key={s} value={s}>
                     <StatusIcon status={s} />
                     {s}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
-            )}
-            <Select
-              value={category}
-              onValueChange={(v) => setCategory(v ?? ALL)}
-              items={categories.map((c) => ({
-                value: c,
-                label: c === ALL ? "모든 분류" : c,
-              }))}
-            >
-              <SelectTrigger size="sm" className="w-36">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {categories.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c === ALL ? "모든 분류" : c}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <div className="relative">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="이름, 기능, 기술 검색"
-                aria-label="프로젝트 검색"
-                className="h-7 w-52 pl-8"
-              />
-            </div>
+            }
           </div>
         </div>
 
@@ -243,7 +184,7 @@ export function Dashboard({
           <Empty className="border">
             <EmptyHeader>
               <EmptyTitle>조건에 맞는 프로젝트가 없습니다</EmptyTitle>
-              <EmptyDescription>필터나 검색어를 바꿔 보세요.</EmptyDescription>
+              <EmptyDescription>다른 상태를 골라 보세요.</EmptyDescription>
             </EmptyHeader>
           </Empty>
         ) : (
@@ -348,7 +289,11 @@ function OtherProjects({
             <h2 className="text-sm font-medium text-muted-foreground">
               {category} <span className="tabular-nums">{list.length}</span>
             </h2>
-            <CardGrid projects={list} today={today} topicSlug={topicSlug} />
+            <CardGrid
+              projects={sortByStatus(list)}
+              today={today}
+              topicSlug={topicSlug}
+            />
           </section>
         ))}
       </div>

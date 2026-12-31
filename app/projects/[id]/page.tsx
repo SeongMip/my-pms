@@ -1,14 +1,14 @@
 import Image from "next/image"
-import Link from "next/link"
+import { Suspense } from "react"
 import { notFound } from "next/navigation"
 import {
-  ArrowLeftIcon,
   CalendarDaysIcon,
   ExternalLinkIcon,
   GlobeIcon,
   CodeXmlIcon,
 } from "lucide-react"
 
+import { BackLink, BackLinkFallback } from "@/components/back-link"
 import { ServiceProfile } from "@/components/service-profile"
 import { STATUS_META, StatusBadge, StatusIcon } from "@/components/status-badge"
 import { Badge } from "@/components/ui/badge"
@@ -23,25 +23,24 @@ import {
 import { ProgressMeter } from "@/components/progress-meter"
 import { Separator } from "@/components/ui/separator"
 import { daysBetween, formatPeriod, relativeDay, todayLocal } from "@/lib/date"
-import { getProject } from "@/lib/projects"
-import { getTopic } from "@/lib/topics"
+import { getProject, getProjects } from "@/lib/projects"
 import { isLiveLink } from "@/lib/types"
 import { imageUrl } from "@/lib/image-url"
 import { cn } from "@/lib/utils"
 
-export const dynamic = "force-dynamic"
+// 미리 만들어 둔 페이지를 보여 주고, 5분마다 DB 내용으로 새로 만듭니다.
+export const revalidate = 300
+
+export async function generateStaticParams() {
+  return (await getProjects()).map((p) => ({ id: p.id }))
+}
 
 export default async function ProjectPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ t?: string | string[] }>
 }) {
   const { id } = await params
-  const { t } = await searchParams
-  // 주제 페이지에서 들어왔으면 그 주제로 돌아갑니다.
-  const topic = typeof t === "string" ? getTopic(t) : undefined
   const project = await getProject(decodeURIComponent(id))
   if (!project) notFound()
   const today = todayLocal()
@@ -60,15 +59,9 @@ export default async function ProjectPage({
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10 sm:px-6">
       <div>
-        <Button
-          variant="ghost"
-          size="sm"
-          render={<Link href={topic ? `/t/${topic.slug}` : "/"} />}
-          nativeButton={false}
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          {topic ? topic.title : "전체 프로젝트"}
-        </Button>
+        <Suspense fallback={<BackLinkFallback />}>
+          <BackLink />
+        </Suspense>
       </div>
 
       <header className="relative flex flex-col gap-3 pl-4">

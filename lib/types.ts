@@ -20,12 +20,37 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 /** 상단 개수 카드에 쓰는 묶음. 확장중은 완료 카드에 함께 셉니다. */
 export const STATUS_GROUPS = [
-  "진행중",
+  "완료",
   "검증중",
+  "진행중",
   "보류",
   "중단",
-  "완료",
 ] as const
+
+/** 포트폴리오용 보여 주는 순서: 완료(확장중 포함) → 검증중 → 진행중 → 보류 → 중단 */
+const STATUS_RANK: Record<Status, number> = {
+  완료: 0,
+  확장중: 0,
+  검증중: 1,
+  진행중: 2,
+  보류: 3,
+  중단: 4,
+}
+
+/** 상태 순서로 정렬합니다. 같은 상태끼리는 원래 순서를 지킵니다. */
+export function sortByStatus<T extends { status: Status }>(list: T[]) {
+  return [...list].sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status])
+}
+
+/** 필터 버튼 순서 */
+export const STATUS_FILTER_ORDER: Status[] = [
+  "완료",
+  "확장중",
+  "검증중",
+  "진행중",
+  "보류",
+  "중단",
+]
 
 /** 기본 기능을 끝낸 상태 (완료, 완료 · 확장중) */
 export function isDone(s: Status) {

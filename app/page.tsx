@@ -2,7 +2,8 @@ import { Dashboard } from "@/components/dashboard"
 import { todayLocal } from "@/lib/date"
 import { getProjects } from "@/lib/projects"
 
-export const dynamic = "force-dynamic"
+// 미리 만들어 둔 페이지를 보여 주고, 5분마다 DB 내용으로 새로 만듭니다.
+export const revalidate = 300
 
 export default async function Page() {
   const projects = await getProjects()

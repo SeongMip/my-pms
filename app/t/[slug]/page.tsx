@@ -4,9 +4,14 @@ import { notFound } from "next/navigation"
 import { Dashboard } from "@/components/dashboard"
 import { todayLocal } from "@/lib/date"
 import { getProjects } from "@/lib/projects"
-import { getTopic, splitByTopic } from "@/lib/topics"
+import { TOPICS, getTopic, splitByTopic } from "@/lib/topics"
 
-export const dynamic = "force-dynamic"
+// 미리 만들어 둔 페이지를 보여 주고, 5분마다 DB 내용으로 새로 만듭니다.
+export const revalidate = 300
+
+export function generateStaticParams() {
+  return TOPICS.map((t) => ({ slug: t.slug }))
+}
 
 export async function generateMetadata({
   params,
