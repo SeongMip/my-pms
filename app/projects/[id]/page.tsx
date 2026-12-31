@@ -1,9 +1,14 @@
 import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeftIcon, ExternalLinkIcon, PencilIcon } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  CalendarDaysIcon,
+  ExternalLinkIcon,
+  CodeXmlIcon,
+} from "lucide-react"
 
-import { ProjectFormDialog } from "@/components/project-form-dialog"
+import { ServiceProfile } from "@/components/service-profile"
 import { STATUS_META, StatusBadge, StatusIcon } from "@/components/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -16,81 +21,183 @@ import {
 } from "@/components/ui/card"
 import { ProgressMeter } from "@/components/progress-meter"
 import { Separator } from "@/components/ui/separator"
-import { daysBetween, relativeDay, todayLocal } from "@/lib/date"
+import { daysBetween, formatPeriod, relativeDay, todayLocal } from "@/lib/date"
 import { getProject } from "@/lib/projects"
+import { getTopic } from "@/lib/topics"
+import { isLiveLink } from "@/lib/types"
+import { imageUrl } from "@/lib/image-url"
 import { cn } from "@/lib/utils"
 
 export const dynamic = "force-dynamic"
 
 export default async function ProjectPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ t?: string | string[] }>
 }) {
   const { id } = await params
+  const { t } = await searchParams
+  // 주제 페이지에서 들어왔으면 그 주제로 돌아갑니다.
+  const topic = typeof t === "string" ? getTopic(t) : undefined
   const project = await getProject(decodeURIComponent(id))
   if (!project) notFound()
   const today = todayLocal()
   const p = project
 
-  const milestones = [...p.milestones].sort((a, b) => b.date.localeCompare(a.date))
+  const live = p.links.filter(isLiveLink)
+  const github = p.links.filter((l) => /github\.com/.test(l.url))
+  const otherLinks = p.links.filter(
+    (l) => !live.includes(l) && !github.includes(l)
+  )
+
+  const milestones = [...p.milestones].sort((a, b) =>
+    b.date.localeCompare(a.date)
+  )
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-10 sm:px-6">
-      <div className="flex items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" render={<Link href="/" />} nativeButton={false}>
+      <div>
+        <Button
+          variant="ghost"
+          size="sm"
+          render={<Link href={topic ? `/t/${topic.slug}` : "/"} />}
+          nativeButton={false}
+        >
           <ArrowLeftIcon data-icon="inline-start" />
-          전체 프로젝트
+          {topic ? topic.title : "전체 프로젝트"}
         </Button>
-        <ProjectFormDialog
-          project={p}
-          trigger={
-            <Button variant="outline" size="sm">
-              <PencilIcon data-icon="inline-start" />
-              수정
-            </Button>
-          }
-        />
       </div>
 
       <header className="relative flex flex-col gap-3 pl-4">
         <span
           aria-hidden
-          className={cn("absolute inset-y-0 left-0 w-1 rounded-full", STATUS_META[p.status].accent)}
+          className={cn(
+            "absolute inset-y-0 left-0 w-1 rounded-full",
+            STATUS_META[p.status].accent
+          )}
         />
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={p.status} />
           <Badge variant="outline">{p.category}</Badge>
         </div>
-        <h1 className="text-3xl font-semibold tracking-tight">{p.name}</h1>
-        {p.goal && <p className="text-lg text-muted-foreground">{p.goal}</p>}
+        <h1 className="text-3xl font-semibold tracking-tight text-balance">
+          {p.name}
+        </h1>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          <CalendarDaysIcon aria-hidden className="size-4" />
+          <span className="font-medium text-foreground">개발 기간</span>
+          <span className="tabular-nums">
+            {formatPeriod(p.startedAt, p.lastActivityAt)}
+          </span>
+          <span aria-hidden>·</span>
+          <span className="tabular-nums">
+            {daysBetween(p.startedAt, p.lastActivityAt) + 1}일
+            {(p.status === "진행중" ||
+              p.status === "검증중" ||
+              p.status === "확장중") &&
+              " (진행 중)"}
+          </span>
+        </p>
+        {(live.length > 0 || github.length > 0) && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {live.map((l) => (
+              <Button
+                key={l.url}
+                size="sm"
+                render={<a href={l.url} target="_blank" rel="noreferrer" />}
+                nativeButton={false}
+              >
+                {l.label}
+                <ExternalLinkIcon data-icon="inline-end" />
+              </Button>
+            ))}
+            {github.map((l) => (
+              <Button
+                key={l.url}
+                variant="outline"
+                size="sm"
+                render={<a href={l.url} target="_blank" rel="noreferrer" />}
+                nativeButton={false}
+              >
+                <CodeXmlIcon data-icon="inline-start" />
+                {l.label}
+              </Button>
+            ))}
+          </div>
+        )}
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-4">
-        <Stat label="시작일" value={p.startedAt} />
-        <Stat
-          label="최근 작업"
-          value={p.lastActivityAt}
-          hint={relativeDay(p.lastActivityAt, today)}
-        />
-        <Stat
-          label="작업 기간"
-          value={`${daysBetween(p.startedAt, p.lastActivityAt) + 1}일`}
-        />
-        <Stat
-          label="기록"
-          value={`세션 ${p.sessions}`}
-          hint={p.commits != null ? `커밋 ${p.commits}` : undefined}
-        />
-      </div>
+      <section aria-labelledby="overview-title" className="flex flex-col gap-2">
+        <h2
+          id="overview-title"
+          className="text-sm font-medium text-muted-foreground"
+        >
+          서비스 개요
+        </h2>
+        <p className="max-w-[65ch] text-base leading-8 break-keep sm:text-lg">
+          {p.overview || p.summary}
+        </p>
+      </section>
+
+      <Card aria-labelledby="profile-title">
+        <CardHeader>
+          <CardTitle>
+            <h2 id="profile-title">서비스 소개</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ServiceProfile project={p} />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
-          <CardDescription>진행률</CardDescription>
-          <CardTitle className="tabular-nums">{p.progress}%</CardTitle>
+          <CardTitle>진행 현황</CardTitle>
+          {p.goal && <CardDescription>목표: {p.goal}</CardDescription>}
         </CardHeader>
-        <CardContent>
-          <ProgressMeter value={p.progress} status={p.status} />
+        <CardContent className="flex flex-col gap-5 text-sm leading-relaxed">
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-muted-foreground">진행률</span>
+              <span className="text-xl font-semibold tabular-nums">
+                {p.progress}%
+              </span>
+            </div>
+            <ProgressMeter value={p.progress} status={p.status} />
+          </div>
+          <dl className="grid grid-cols-3 gap-3 rounded-lg bg-muted/50 p-3">
+            <Fact
+              label="최근 작업"
+              value={relativeDay(p.lastActivityAt, today)}
+            />
+            <Fact label="대화 세션" value={`${p.sessions}개`} />
+            <Fact
+              label="커밋"
+              value={p.commits != null ? `${p.commits}개` : "없음"}
+            />
+          </dl>
+          {p.stoppedAt && (
+            <div className="flex flex-col gap-1">
+              <span className="font-medium">
+                {p.status === "완료"
+                  ? "마무리"
+                  : p.status === "확장중"
+                    ? "확장 중인 기능"
+                    : p.status === "진행중" || p.status === "검증중"
+                      ? "다음 할 일"
+                      : "멈춘 지점"}
+              </span>
+              <p className="text-muted-foreground">{p.stoppedAt}</p>
+            </div>
+          )}
+          {p.statusReason && (
+            <div className="flex flex-col gap-1">
+              <span className="font-medium">상태 판단 근거</span>
+              <p className="text-muted-foreground">{p.statusReason}</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -98,7 +205,10 @@ export default async function ProjectPage({
         <Card className="relative">
           <span
             aria-hidden
-            className={cn("absolute inset-y-0 left-0 w-1", STATUS_META[p.status].accent)}
+            className={cn(
+              "absolute inset-y-0 left-0 w-1",
+              STATUS_META[p.status].accent
+            )}
           />
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -109,7 +219,7 @@ export default async function ProjectPage({
           <CardContent className="text-sm leading-relaxed">
             {p.stopReason || (
               <span className="text-muted-foreground">
-                아직 적지 않았습니다. 수정 버튼에서 추가할 수 있습니다.
+                정리된 내용이 없습니다.
               </span>
             )}
           </CardContent>
@@ -126,13 +236,13 @@ export default async function ProjectPage({
             {p.images.map((img) => (
               <figure key={img.src} className="flex flex-col gap-2">
                 <a
-                  href={img.src}
+                  href={imageUrl(img.src)}
                   target="_blank"
                   rel="noreferrer"
                   className="overflow-hidden rounded-lg ring-1 ring-foreground/10"
                 >
                   <Image
-                    src={img.src}
+                    src={imageUrl(img.src)}
                     alt={img.caption}
                     width={img.width}
                     height={img.height}
@@ -140,50 +250,32 @@ export default async function ProjectPage({
                     className="max-h-[28rem] w-full bg-muted object-contain"
                   />
                 </a>
-                <figcaption className="text-xs text-muted-foreground">{img.caption}</figcaption>
+                <figcaption className="text-xs text-muted-foreground">
+                  {img.caption}
+                </figcaption>
               </figure>
             ))}
           </CardContent>
         </Card>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>요약</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4 text-sm leading-relaxed">
-          <p>{p.summary}</p>
-          {p.stoppedAt && (
-            <>
-              <Separator />
-              <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground">
-                  {p.status === "완료"
-                    ? "마무리"
-                    : p.status === "확장중"
-                      ? "확장 중인 기능"
-                      : p.status === "진행중" || p.status === "검증중"
-                      ? "다음 할 일"
-                      : "멈춘 지점"}
-                </span>
-                <p>{p.stoppedAt}</p>
-              </div>
-            </>
-          )}
-          {p.statusReason && (
-            <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground">상태 판단 근거</span>
-              <p>{p.statusReason}</p>
-            </div>
-          )}
-          {p.notes && (
-            <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground">메모</span>
-              <p className="whitespace-pre-wrap">{p.notes}</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {((p.overview && p.summary) || p.notes) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>진행 메모</CardTitle>
+            <CardDescription>개발 배경과 진행 방식</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 text-sm leading-relaxed">
+            {p.overview && p.summary && <p>{p.summary}</p>}
+            {p.notes && (
+              <>
+                {p.overview && p.summary && <Separator />}
+                <p className="whitespace-pre-wrap">{p.notes}</p>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {milestones.length > 0 && (
         <Card>
@@ -193,8 +285,13 @@ export default async function ProjectPage({
           <CardContent>
             <ol className="flex flex-col gap-3">
               {milestones.map((m, i) => (
-                <li key={i} className="grid grid-cols-[6.5rem_1fr] gap-3 text-sm">
-                  <span className="tabular-nums text-muted-foreground">{m.date}</span>
+                <li
+                  key={i}
+                  className="grid grid-cols-[6.5rem_1fr] gap-3 text-sm"
+                >
+                  <span className="text-muted-foreground tabular-nums">
+                    {m.date}
+                  </span>
                   <span>{m.title}</span>
                 </li>
               ))}
@@ -218,18 +315,13 @@ export default async function ProjectPage({
             </CardContent>
           </Card>
         )}
-        {(p.paths.length > 0 || p.links.length > 0) && (
+        {otherLinks.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle>위치</CardTitle>
+              <CardTitle>관련 링크</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2 text-sm">
-              {p.paths.map((path) => (
-                <code key={path} className="font-mono text-xs break-all text-muted-foreground">
-                  {path}
-                </code>
-              ))}
-              {p.links.map((l) => (
+              {otherLinks.map((l) => (
                 <a
                   key={l.url}
                   href={l.url}
@@ -249,14 +341,11 @@ export default async function ProjectPage({
   )
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <Card size="sm">
-      <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="tabular-nums">{value}</CardTitle>
-        {hint && <CardDescription>{hint}</CardDescription>}
-      </CardHeader>
-    </Card>
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="font-medium tabular-nums">{value}</dd>
+    </div>
   )
 }

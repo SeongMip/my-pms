@@ -13,3 +13,18 @@ export function relativeDay(date: string, today: string) {
   if (d === 1) return "어제"
   return `${d}일 전`
 }
+
+/** 2026-12-02 → 2026.12.02 */
+export function dotDate(date: string) {
+  return date.replaceAll("-", ".")
+}
+
+/**
+ * 개발 기간 글자. 같은 해면 끝 날짜에서 연도를 뺍니다.
+ * 예: "2026.12.02 ~ 12.21", 하루면 "2026.12.08"
+ */
+export function formatPeriod(start: string, end: string) {
+  if (start === end) return dotDate(start)
+  const sameYear = start.slice(0, 4) === end.slice(0, 4)
+  return `${dotDate(start)} ~ ${sameYear ? dotDate(end.slice(5)) : dotDate(end)}`
+}

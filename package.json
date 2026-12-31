@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit",
     "export:html": "node --env-file-if-exists=.env.local scripts/export-html.mjs",
     "check:supabase": "node --env-file-if-exists=.env.local scripts/check-supabase.mjs",
-    "import:projects": "node --env-file-if-exists=.env.local scripts/import-projects.mjs"
+    "import:projects": "node --env-file-if-exists=.env.local scripts/import-projects.mjs",
+    "upload:images": "node --env-file-if-exists=.env.local scripts/upload-images.mjs",
+    "diagrams": "node --env-file-if-exists=.env.local scripts/make-architecture-diagrams.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

@@ -71,7 +71,7 @@ input[type=search]{width:210px}
 .pc .body{padding:18px 20px;display:flex;flex-direction:column;gap:10px;flex:1}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .cat{color:var(--mfg);font-size:13px}.title{font-weight:600;font-size:15px}
-.clamp{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}.c2{-webkit-line-clamp:2}.c3{-webkit-line-clamp:3}
+.clamp{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}.c1{-webkit-line-clamp:1}.c2{-webkit-line-clamp:2}.c3{-webkit-line-clamp:3}
 .desc{color:var(--mfg)}.foot{margin-top:auto;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mfg)}
 .badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;border:1px solid;white-space:nowrap}
 .track{height:8px;border-radius:99px;background:var(--muted);overflow:hidden;width:100%}.fill{height:100%;border-radius:99px}
@@ -99,6 +99,14 @@ code{font:12px ui-monospace,Consolas,monospace;color:var(--mfg);word-break:break
 .close{position:sticky;top:0;align-self:flex-end;border:0;background:var(--muted);border-radius:999px;width:32px;height:32px;margin-bottom:-48px}
 #zoom img{max-width:100%;max-height:88vh;display:block}#zoom{max-width:96vw;width:auto;background:#000}
 .empty{padding:48px;text-align:center;color:var(--mfg)}.note{font-size:12px;color:var(--mfg);text-align:center}
+.period{color:var(--mfg);font-size:14px;margin:0}.period b{color:var(--fg)}
+.lead{font-size:17px;line-height:1.85;margin:0;max-width:65ch;word-break:keep-all}
+.prow{display:grid;grid-template-columns:6rem 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--border)}.prow:first-of-type{border-top:0}
+.prow>h4{margin:0;font-size:14px;color:var(--mfg);font-weight:500}.prow ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.feat{grid-template-columns:repeat(2,1fr);column-gap:24px}.planned{color:var(--mfg)}
+.arch{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.arch div{background:var(--muted);border-radius:10px;padding:10px 12px}
+.arch .k{font-size:12px;color:var(--mfg)}.arch .none{color:var(--mfg)}
+@media (max-width:600px){.prow{grid-template-columns:1fr;gap:6px}.feat,.arch{grid-template-columns:1fr}}
 @media (max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(3,1fr)}.kv{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:600px){.grid,.gal{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
 </style>
@@ -188,7 +196,7 @@ document.getElementById("q").oninput = e => { state.q = e.target.value.trim().to
 
 function filtered(){
   return P.filter(p => (state.status==="전체"||match(state.status, p.status)) && (state.cat==="전체"||p.category===state.cat) &&
-    (!state.q || [p.name,p.summary,p.goal,p.category,...p.techStack,...p.paths].join(" ").toLowerCase().includes(state.q)))
+    (!state.q || [p.name,p.overview,p.summary,p.goal,p.category,...p.customers,...p.features,...Object.values(p.architecture||{}),...p.techStack,...p.paths].join(" ").toLowerCase().includes(state.q)))
     .sort((a,b)=>b.lastActivityAt.localeCompare(a.lastActivityAt))
 }
 
@@ -199,8 +207,9 @@ function cards(list){
     h("div",{class:"body"},
       h("div",{class:"row"}, h("span",{class:"cat"}, p.category), badge(p.status)),
       h("div",{class:"title"}, p.name),
-      h("div",{class:"desc clamp c3"}, p.summary),
-      (p.status==="진행중"||p.status==="검증중"||p.status==="확장중") && p.stoppedAt && h("div",{class:"clamp c2"}, h("span",{class:"desc"},"다음: "), p.stoppedAt),
+      h("div",{class:"desc"}, period(p)),
+      h("div",{class:"clamp c3"}, p.overview||p.summary),
+      p.customers.length>0 && h("div",{class:"desc clamp c1",style:"font-size:12px"}, "고객 "+p.customers.join(" · ")),
       (p.status==="중단"||p.status==="보류") && h("div",{class:"clamp c3"}, h("b",{style:"color:"+col(p.status)}, p.status+" 이유: "), p.stopReason||"아직 적지 않았습니다."),
       h("div",{class:"foot"}, h("div",{class:"row"}, h("span",{},"진행률 "+p.progress+"%"), h("span",{},"최근 작업 "+rel(p.lastActivityAt))), meter(p))
     ))))
@@ -227,13 +236,28 @@ function timeline(list){
 
 function table(list){
   return h("div",{class:"card",style:"padding:12px 20px"}, h("table",{},
-    h("thead",{}, h("tr",{}, ["이름","상태","분류","시작","최근 작업","진행률"].map(t => h("th",{style:t==="진행률"?"text-align:right":""}, t)))),
+    h("thead",{}, h("tr",{}, ["이름","상태","분류","개발 기간","최근 작업","진행률"].map(t => h("th",{style:t==="진행률"?"text-align:right":""}, t)))),
     h("tbody",{}, list.map(p => h("tr",{onclick:()=>openDetail(p)},
       h("td",{style:"font-weight:600"}, p.name), h("td",{}, badge(p.status)), h("td",{class:"desc"}, p.category),
-      h("td",{class:"num"}, p.startedAt), h("td",{class:"num"}, p.lastActivityAt+" ", h("span",{class:"desc"},"("+rel(p.lastActivityAt)+")")),
+      h("td",{class:"num",style:"white-space:nowrap"}, period(p)), h("td",{class:"desc"}, rel(p.lastActivityAt)),
       h("td",{}, h("div",{style:"display:flex;gap:8px;align-items:center;justify-content:flex-end"}, h("div",{style:"width:120px"}, meter(p)), h("span",{class:"num",style:"width:40px;text-align:right"}, p.progress+"%"))))))))
 }
 
+function period(p){
+  const dot = d => d.replaceAll("-",".")
+  if (p.startedAt===p.lastActivityAt) return dot(p.startedAt)
+  return dot(p.startedAt)+" ~ "+(p.startedAt.slice(0,4)===p.lastActivityAt.slice(0,4)?dot(p.lastActivityAt.slice(5)):dot(p.lastActivityAt))
+}
+const ARCH = [["frontend","프론트엔드"],["backend","백엔드"],["db","DB"],["mobile","모바일"]]
+const emptyVal = v => !v || v==="없음" || v==="해당 없음"
+function profile(p){
+  return sec("서비스 소개",
+    h("div",{class:"prow"}, h("h4",{},"주요 고객"), p.customers.length ? h("ul",{}, p.customers.map(c => h("li",{}, c))) : h("span",{class:"desc"},"아직 적지 않았습니다.")),
+    h("div",{class:"prow"}, h("h4",{},"주요 기능"), p.features.length ? h("ul",{class:"feat"}, p.features.map(f => h("li",{class:/\((예정|계획)\)$/.test(f)?"planned":""}, f))) : h("span",{class:"desc"},"아직 적지 않았습니다.")),
+    h("div",{class:"prow"}, h("h4",{},"아키텍처"), h("div",{},
+      h("div",{class:"arch"}, ARCH.map(([k,l]) => { const v=(p.architecture||{})[k]||""; return h("div",{}, h("div",{class:"k"}, l), h("div",{class:emptyVal(v)?"none":""}, v||"아직 적지 않음")) })),
+      p.architectureNote && h("p",{class:"desc",style:"font-size:12px;margin:8px 0 0"}, p.architectureNote))))
+}
 function sec(title, ...body){ return h("div",{class:"card sec"}, h("h3",{}, title), ...body) }
 
 function openDetail(p){
@@ -244,19 +268,20 @@ function openDetail(p){
     h("button",{class:"close",onclick:()=>d.close(),"aria-label":"닫기"},"✕"),
     h("div",{style:"border-left:4px solid "+col(p.status)+";padding-left:14px;display:flex;flex-direction:column;gap:8px"},
       h("div",{style:"display:flex;gap:6px"}, badge(p.status), h("span",{class:"badge",style:"border-color:var(--border)"}, p.category)),
-      h("h2",{}, p.name), p.goal && h("p",{class:"goal"}, p.goal)),
-    h("div",{class:"kv"},
-      [["시작일",p.startedAt],["최근 작업",p.lastActivityAt+" ("+rel(p.lastActivityAt)+")"],["작업 기간",(days(p.startedAt,p.lastActivityAt)+1)+"일"],
-       ["기록","세션 "+p.sessions+(p.commits!=null?" · 커밋 "+p.commits:"")]].map(([k,v]) => h("div",{class:"card"}, h("div",{class:"k"},k), h("div",{class:"v"},v)))),
-    sec("진행률 "+p.progress+"%", meter(p)),
+      h("h2",{}, p.name),
+      h("p",{class:"period"}, h("b",{},"개발 기간 "), period(p)+" · "+(days(p.startedAt,p.lastActivityAt)+1)+"일")),
+    h("div",{}, h("div",{class:"desc",style:"font-size:13px;margin-bottom:4px"},"서비스 개요"), h("p",{class:"lead"}, p.overview||p.summary)),
+    profile(p),
+    sec("진행 현황 · "+p.progress+"%", p.goal && h("div",{class:"desc"},"목표: "+p.goal), meter(p),
+      h("div",{class:"desc",style:"font-size:13px"}, "최근 작업 "+rel(p.lastActivityAt)+" · 세션 "+p.sessions+(p.commits!=null?" · 커밋 "+p.commits:"")),
+      p.stoppedAt && h("div",{}, h("b",{}, nextLabel), h("div",{class:"desc"}, p.stoppedAt)),
+      p.statusReason && h("div",{}, h("b",{},"상태 판단 근거"), h("div",{class:"desc"}, p.statusReason))),
     (p.status==="중단"||p.status==="보류") && h("div",{class:"card sec"}, h("span",{class:"left",style:"background:"+col(p.status)}),
       h("h3",{}, icon(p.status,18), p.status+" 이유"), h("div",{}, p.stopReason||"아직 적지 않았습니다.")),
     p.images.length>0 && sec("화면 · 이미지", h("div",{class:"gal"}, p.images.map(img => h("figure",{},
       h("img",{src:img.src,alt:img.caption,onclick:()=>zoom(img.src)}), h("figcaption",{}, img.caption))))),
-    sec("요약", h("div",{}, p.summary),
-      p.stoppedAt && h("div",{}, h("div",{class:"desc"}, nextLabel), p.stoppedAt),
-      p.statusReason && h("div",{}, h("div",{class:"desc"},"상태 판단 근거"), p.statusReason),
-      p.notes && h("div",{style:"white-space:pre-wrap"}, h("div",{class:"desc"},"메모"), p.notes)),
+    (p.summary||p.notes) && sec("진행 메모", p.summary && h("div",{}, p.summary),
+      p.notes && h("div",{style:"white-space:pre-wrap"}, p.notes)),
     ms.length>0 && sec("주요 기록", h("div",{class:"ms"}, ms.map(m => [h("span",{class:"d"}, m.date), h("span",{}, m.title)]))),
     p.techStack.length>0 && sec("기술 스택", h("div",{class:"chips"}, p.techStack.map(t => h("span",{class:"chip"}, t)))),
     (p.paths.length>0||p.links.length>0) && sec("위치", p.paths.map(x => h("code",{}, x)),

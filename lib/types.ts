@@ -1,4 +1,11 @@
-export const STATUSES = ["진행중", "검증중", "보류", "중단", "완료", "확장중"] as const
+export const STATUSES = [
+  "진행중",
+  "검증중",
+  "보류",
+  "중단",
+  "완료",
+  "확장중",
+] as const
 export type Status = (typeof STATUSES)[number]
 
 /** 화면에 보이는 이름. '확장중'은 완료의 한 형태라 "완료 · 확장중"으로 보입니다. */
@@ -12,7 +19,13 @@ export const STATUS_LABEL: Record<Status, string> = {
 }
 
 /** 상단 개수 카드에 쓰는 묶음. 확장중은 완료 카드에 함께 셉니다. */
-export const STATUS_GROUPS = ["진행중", "검증중", "보류", "중단", "완료"] as const
+export const STATUS_GROUPS = [
+  "진행중",
+  "검증중",
+  "보류",
+  "중단",
+  "완료",
+] as const
 
 /** 기본 기능을 끝낸 상태 (완료, 완료 · 확장중) */
 export function isDone(s: Status) {
@@ -33,10 +46,37 @@ export type ProjectImage = {
   height: number
 }
 
+/** 서비스 구성. 해당 없으면 "없음", 문서·기획처럼 소프트웨어가 아니면 "해당 없음" */
+export type Architecture = {
+  frontend: string
+  backend: string
+  db: string
+  mobile: string
+}
+
+export const ARCHITECTURE_FIELDS = [
+  { key: "frontend", label: "프론트엔드" },
+  { key: "backend", label: "백엔드" },
+  { key: "db", label: "DB" },
+  { key: "mobile", label: "모바일" },
+] as const satisfies readonly { key: keyof Architecture; label: string }[]
+
 export type Project = {
   id: string
   name: string
   category: string
+  /** 서비스 개요 1~3문장 */
+  overview: string
+  /** 주요 고객 */
+  customers: string[]
+  /** 주요 기능 */
+  features: string[]
+  architecture: Architecture
+  /** 아키텍처 보충 한 문장 (보드·센서, 계획 단계 등) */
+  architectureNote: string
+  /** 아키텍처 구성도 이미지 경로. 없으면 "" (글자 네 칸으로 보여 줌) */
+  architectureImage: string
+  /** 진행 메모: 개발 배경과 진행 방식 */
   summary: string
   goal: string
   techStack: string[]
@@ -60,3 +100,15 @@ export type Project = {
 
 /** 프로젝트 기록을 시작한 기준일. 타임라인 왼쪽 끝으로 씁니다. */
 export const TRACKING_START = "2026-11-01"
+
+/** 배포된 서비스로 가는 링크인지 (상세 화면 위쪽 버튼, 카드의 '배포됨' 표시에 씀) */
+export function isLiveLink(link: ProjectLink) {
+  return (
+    /바로가기/.test(link.label) ||
+    /\.(vercel\.app|netlify\.app|pages\.dev|github\.io)/.test(link.url)
+  )
+}
+
+export function liveLink(p: Pick<Project, "links">) {
+  return p.links.find(isLiveLink)
+}
