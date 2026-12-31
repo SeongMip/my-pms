@@ -5,6 +5,7 @@ import {
   ArrowLeftIcon,
   CalendarDaysIcon,
   ExternalLinkIcon,
+  GlobeIcon,
   CodeXmlIcon,
 } from "lucide-react"
 
@@ -100,19 +101,8 @@ export default async function ProjectPage({
               " (진행 중)"}
           </span>
         </p>
-        {(live.length > 0 || github.length > 0) && (
+        {github.length > 0 && (
           <div className="flex flex-wrap gap-2 pt-1">
-            {live.map((l) => (
-              <Button
-                key={l.url}
-                size="sm"
-                render={<a href={l.url} target="_blank" rel="noreferrer" />}
-                nativeButton={false}
-              >
-                {l.label}
-                <ExternalLinkIcon data-icon="inline-end" />
-              </Button>
-            ))}
             {github.map((l) => (
               <Button
                 key={l.url}
@@ -140,6 +130,72 @@ export default async function ProjectPage({
           {p.overview || p.summary}
         </p>
       </section>
+
+      {(p.images.length > 0 || live.length > 0) && (
+        <Card aria-labelledby="screens-title">
+          <CardHeader>
+            <CardTitle>
+              <h2 id="screens-title">화면</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {live.length > 0 && (
+              <div className="flex flex-col gap-3 rounded-xl bg-primary/10 p-4 ring-1 ring-primary/30 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <GlobeIcon
+                    aria-hidden
+                    className="size-5 shrink-0 text-primary"
+                  />
+                  <p className="text-sm">
+                    <span className="font-semibold">배포된 서비스</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · 지금 바로 써 볼 수 있습니다.
+                    </span>
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {live.map((l) => (
+                    <Button
+                      key={l.url}
+                      size="lg"
+                      className="w-full sm:w-auto"
+                      render={
+                        <a href={l.url} target="_blank" rel="noreferrer" />
+                      }
+                      nativeButton={false}
+                    >
+                      {l.label}
+                      <ExternalLinkIcon data-icon="inline-end" />
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {p.images.length > 0 && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {p.images.map((img) => (
+                  <figure key={img.src} className="flex flex-col gap-2">
+                    <div className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
+                      <Image
+                        src={imageUrl(img.src)}
+                        alt={img.caption}
+                        width={img.width}
+                        height={img.height}
+                        sizes="(min-width: 640px) 50vw, 100vw"
+                        className="max-h-[28rem] w-full bg-muted object-contain"
+                      />
+                    </div>
+                    <figcaption className="text-xs text-muted-foreground">
+                      {img.caption}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Card aria-labelledby="profile-title">
         <CardHeader>
@@ -222,39 +278,6 @@ export default async function ProjectPage({
                 정리된 내용이 없습니다.
               </span>
             )}
-          </CardContent>
-        </Card>
-      )}
-
-      {p.images.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>화면 · 이미지</CardTitle>
-            <CardDescription>누르면 원본 크기로 열립니다.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            {p.images.map((img) => (
-              <figure key={img.src} className="flex flex-col gap-2">
-                <a
-                  href={imageUrl(img.src)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="overflow-hidden rounded-lg ring-1 ring-foreground/10"
-                >
-                  <Image
-                    src={imageUrl(img.src)}
-                    alt={img.caption}
-                    width={img.width}
-                    height={img.height}
-                    sizes="(min-width: 640px) 50vw, 100vw"
-                    className="max-h-[28rem] w-full bg-muted object-contain"
-                  />
-                </a>
-                <figcaption className="text-xs text-muted-foreground">
-                  {img.caption}
-                </figcaption>
-              </figure>
-            ))}
           </CardContent>
         </Card>
       )}

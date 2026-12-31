@@ -101,12 +101,7 @@ function ArchitectureImage({ project: p }: { project: Project }) {
     .join(" ")
   return (
     // 좁은 화면에서는 그림을 줄이지 않고 옆으로 밀어 봅니다.
-    <a
-      href={src}
-      target="_blank"
-      rel="noreferrer"
-      className="block overflow-x-auto rounded-xl ring-1 ring-foreground/10 transition-shadow hover:ring-2 hover:ring-ring/40"
-    >
+    <div className="overflow-x-auto rounded-xl ring-1 ring-foreground/10">
       {/* SVG 그림이라 크기 변환 없이 그대로 보여 줍니다. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -115,8 +110,7 @@ function ArchitectureImage({ project: p }: { project: Project }) {
         loading="lazy"
         className="block h-auto w-full min-w-[600px] bg-white"
       />
-      <span className="sr-only">(새 창에서 크게 보기)</span>
-    </a>
+    </div>
   )
 }
 
@@ -174,9 +168,5 @@ function Row({
 }
 
 function Missing() {
-  return (
-    <span className="text-muted-foreground">
-      정리된 내용이 없습니다.
-    </span>
-  )
+  return <span className="text-muted-foreground">정리된 내용이 없습니다.</span>
 }

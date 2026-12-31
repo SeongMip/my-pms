@@ -39,6 +39,7 @@
     "eslint-config-next": "16.5.1",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "simple-icons": "^16.42.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

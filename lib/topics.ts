@@ -20,7 +20,6 @@ export const TOPICS: Topic[] = [
     ids: [
       "emg-hand-rehab",
       "nochiwon-pickup",
-      "smart-grabber",
       "urine-monitor",
       "eonggeojuchum",
       "rehab-coach",
@@ -36,7 +35,6 @@ export const TOPICS: Topic[] = [
       "센서와 마이크로컨트롤러(ESP32, STM32, nRF52)로 기기를 움직이는 펌웨어와 시제품 프로젝트입니다.",
     ids: [
       "emg-hand-rehab",
-      "smart-grabber",
       "smart-actuator-node",
       "urine-monitor",
       "embedded-efficiency",
@@ -54,7 +52,6 @@ export const TOPICS: Topic[] = [
       "interior",
       "my-app-diary",
       "my-pms",
-      "nonjeom",
       "rehab-coach",
     ],
   },
