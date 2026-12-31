@@ -18,7 +18,7 @@ if (!url || !key) {
 const root = path.resolve(import.meta.dirname, "../public/projects")
 const supabase = createClient(url, key, { auth: { persistSession: false } })
 
-const TYPES = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" }
+const TYPES = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4" }
 
 async function walk(dir) {
   const out = []
@@ -41,6 +41,14 @@ if (!buckets.some((b) => b.name === BUCKET)) {
   })
   if (error) throw new Error(`버킷을 만들지 못했습니다: ${error.message}`)
   console.log(`버킷 ${BUCKET}을 만들었습니다.`)
+} else {
+  // 사용 방법 영상(mp4)도 받도록 허용 형식을 맞춥니다.
+  const { error } = await supabase.storage.updateBucket(BUCKET, {
+    public: true,
+    allowedMimeTypes: Object.values(TYPES),
+    fileSizeLimit: "5MB",
+  })
+  if (error) throw new Error(`버킷 설정을 바꾸지 못했습니다: ${error.message}`)
 }
 
 const files = await walk(root)

@@ -9,7 +9,7 @@ import {
 } from "lucide-react"
 
 import { BackLink, BackLinkFallback } from "@/components/back-link"
-import { GuideCard, isGuide } from "@/components/guide-card"
+import { GuideCards, isGuide } from "@/components/guide-card"
 import { ServiceProfile } from "@/components/service-profile"
 import { STATUS_META, StatusBadge, StatusIcon } from "@/components/status-badge"
 import { Badge } from "@/components/ui/badge"
@@ -204,7 +204,7 @@ export default async function ProjectPage({
         </CardContent>
       </Card>
 
-      {guide && <GuideCard notes={guide} />}
+      {guide && <GuideCards notes={guide} />}
 
       <Card>
         <CardHeader>
